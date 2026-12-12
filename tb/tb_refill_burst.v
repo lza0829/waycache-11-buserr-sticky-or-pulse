@@ -27,6 +27,8 @@ module tb_refill_burst;
     reg                  mem_rsp_err;
 
     wire [15:0] cnt_req, cnt_rd_hit, cnt_wr_hit, cnt_miss, cnt_wb;
+    wire        err_lamp;
+    wire [15:0] err_rsp_count;
     reg  [31:0] slow_mem   [0:1023];
     reg  [31:0] golden_mem [0:1023];
 
@@ -66,6 +68,8 @@ module tb_refill_burst;
         .err_sticky       (),
         .err_timeout      (),
         .err_count        (),
+        .err_lamp         (err_lamp),
+        .err_rsp_count    (err_rsp_count),
         .cnt_req          (cnt_req),
         .cnt_rd_hit       (cnt_rd_hit),
         .cnt_wr_hit       (cnt_wr_hit),
@@ -177,7 +181,8 @@ module tb_refill_burst;
         timed_read(14'h002C, 4'd10, 1'b0); // set=11, off=0
         timed_read(14'h002F, 4'd10, 1'b1); // off=3
 
-        $display("SUMMARY req=%0d rd_hit=%0d miss=%0d errors=%0d", cnt_req, cnt_rd_hit, cnt_miss, errors);
+        $display("SUMMARY req=%0d rd_hit=%0d miss=%0d errors=%0d err_rsp_count=%0d err_lamp=%0d",
+                 cnt_req, cnt_rd_hit, cnt_miss, errors, err_rsp_count, err_lamp);
         if (errors == 0 && cnt_miss == 16'd4 && cnt_rd_hit == 16'd4) begin
             $display("SIM_PASS refill_burst");
         end else begin

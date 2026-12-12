@@ -26,6 +26,19 @@ def run_script(script_name: str, timeout: int = 180) -> tuple[bool, str]:
     return proc.returncode == 0, combined
 
 
+def read_lamp_policy() -> dict | None:
+    """读取总线守望脚本落盘的告警灯规则口径工件。"""
+    import json
+
+    target = RUNS_DIR / "lamp_policy.json"
+    if not target.exists():
+        return None
+    try:
+        return json.loads(target.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return None
+
+
 def read_run_log(filename: str) -> str:
     target = RUNS_DIR / filename
     if not target.exists():

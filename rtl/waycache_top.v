@@ -1,7 +1,11 @@
 `include "waycache_defs.vh"
 
 // 顶层二路组相联片上缓存控制器
-module waycache_top (
+// LAMP_PULSE_MODE 透传至总线守望单元，选择慢存报错告警灯的保持规则：
+//   0 = 粘住至清除；1 = 只闪当拍。可综合参数，默认粘住至清除。
+module waycache_top #(
+    parameter LAMP_PULSE_MODE = `WC_LAMP_PULSE_DEFAULT
+)(
     input  wire                  clk,
     input  wire                  rst_n,
 
@@ -34,6 +38,8 @@ module waycache_top (
     output wire                  err_sticky,
     output wire                  err_timeout,
     output wire [15:0]           err_count,
+    output wire                  err_lamp,
+    output wire [15:0]           err_rsp_count,
 
     // 性能计数与状态观测
     output wire [15:0]           cnt_req,
@@ -279,7 +285,9 @@ module waycache_top (
                         || ((state == `WC_ST_WB_WAIT || state == `WC_ST_REFILL_WAIT) && mem_rsp_valid);
     assign bus_err_pulse = ((state == `WC_ST_WB_WAIT || state == `WC_ST_REFILL_WAIT) && mem_rsp_valid && mem_rsp_err);
 
-    bus_watchdog u_bus_watchdog (
+    bus_watchdog #(
+        .LAMP_PULSE_MODE (LAMP_PULSE_MODE)
+    ) u_bus_watchdog (
         .clk           (clk),
         .rst_n         (rst_n),
         .bus_waiting   (bus_waiting),
@@ -290,7 +298,9 @@ module waycache_top (
         .timeout_hit   (wd_timeout_hit),
         .err_sticky    (err_sticky),
         .err_timeout   (err_timeout),
-        .err_count     (err_count)
+        .err_count     (err_count),
+        .err_lamp      (err_lamp),
+        .err_rsp_count (err_rsp_count)
     );
 
     // 性能计数器

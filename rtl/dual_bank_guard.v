@@ -1,7 +1,10 @@
 `include "waycache_defs.vh"
 
 // 双通道隔离并排壳：封装甲乙两套完全独立的片上缓存通道，验证并跑不串扰
-module dual_bank_guard (
+// 两套通道各带私有守望灯与报错应答计数，供双核隔墙页并发取样比对隔离性。
+module dual_bank_guard #(
+    parameter LAMP_PULSE_MODE = `WC_LAMP_PULSE_DEFAULT
+)(
     input  wire                  clk,
     input  wire                  rst_n,
 
@@ -16,6 +19,9 @@ module dual_bank_guard (
     output wire [`WC_DATA_W-1:0] a_rsp_rdata,
     output wire                  a_rsp_hit,
     output wire                  a_rsp_err,
+    input  wire                  a_err_clear,
+    output wire                  a_err_lamp,
+    output wire [15:0]           a_err_rsp_count,
 
     output wire                  a_mem_req_valid,
     output wire                  a_mem_req_write,
@@ -39,6 +45,9 @@ module dual_bank_guard (
     output wire [`WC_DATA_W-1:0] b_rsp_rdata,
     output wire                  b_rsp_hit,
     output wire                  b_rsp_err,
+    input  wire                  b_err_clear,
+    output wire                  b_err_lamp,
+    output wire [15:0]           b_err_rsp_count,
 
     output wire                  b_mem_req_valid,
     output wire                  b_mem_req_write,
@@ -51,7 +60,9 @@ module dual_bank_guard (
     output wire [15:0]           b_cnt_miss,
     output wire [15:0]           b_cnt_wb
 );
-    waycache_top u_bank_alpha (
+    waycache_top #(
+        .LAMP_PULSE_MODE  (LAMP_PULSE_MODE)
+    ) u_bank_alpha (
         .clk              (clk),
         .rst_n            (rst_n),
         .req_valid        (a_req_valid),
@@ -72,11 +83,13 @@ module dual_bank_guard (
         .mem_rsp_valid    (a_mem_rsp_valid),
         .mem_rsp_rdata    (a_mem_rsp_rdata),
         .mem_rsp_err      (a_mem_rsp_err),
-        .err_clear        (1'b0),
+        .err_clear        (a_err_clear),
         .watchdog_limit   (16'd64),
         .err_sticky       (),
         .err_timeout      (),
         .err_count        (),
+        .err_lamp         (a_err_lamp),
+        .err_rsp_count    (a_err_rsp_count),
         .cnt_req          (),
         .cnt_rd_hit       (),
         .cnt_wr_hit       (),
@@ -90,7 +103,9 @@ module dual_bank_guard (
         .dbg_byte_parity  ()
     );
 
-    waycache_top u_bank_beta (
+    waycache_top #(
+        .LAMP_PULSE_MODE  (LAMP_PULSE_MODE)
+    ) u_bank_beta (
         .clk              (clk),
         .rst_n            (rst_n),
         .req_valid        (b_req_valid),
@@ -111,11 +126,13 @@ module dual_bank_guard (
         .mem_rsp_valid    (b_mem_rsp_valid),
         .mem_rsp_rdata    (b_mem_rsp_rdata),
         .mem_rsp_err      (b_mem_rsp_err),
-        .err_clear        (1'b0),
+        .err_clear        (b_err_clear),
         .watchdog_limit   (16'd64),
         .err_sticky       (),
         .err_timeout      (),
         .err_count        (),
+        .err_lamp         (b_err_lamp),
+        .err_rsp_count    (b_err_rsp_count),
         .cnt_req          (),
         .cnt_rd_hit       (),
         .cnt_wr_hit       (),

@@ -8,3 +8,7 @@ RTL="rtl/addr_decoder.v rtl/tag_array.v rtl/data_array.v rtl/repl_lru.v rtl/hit_
 iverilog -g2005 -I rtl -o "$OUT/watchdog.vvp" $RTL tb/tb_watchdog_err.v
 vvp "$OUT/watchdog.vvp" 2>&1 | tee "$OUT/watchdog.log"
 grep -q "SIM_PASS watchdog_err" "$OUT/watchdog.log"
+
+# 提炼告警灯规则口径工件，供总线守望页、慢存回填页与联检终评共享
+python3 "$ROOT/scripts/emit_lamp_policy.py" "$OUT/watchdog.log" "$OUT/lamp_policy.json"
+cp "$OUT/watchdog.log" "$OUT/watchdog_rule_active.log"

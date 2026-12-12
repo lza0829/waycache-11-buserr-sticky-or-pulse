@@ -32,6 +32,8 @@ module tb_basic_rw;
     wire [3:0]  dbg_byte_parity;
     wire        err_sticky, err_timeout;
     wire [15:0] err_count;
+    wire        err_lamp;
+    wire [15:0] err_rsp_count;
 
     // 慢存与黄金参考主存（覆盖前 1024 字地址空间）
     reg [31:0] slow_mem   [0:1023];
@@ -72,6 +74,8 @@ module tb_basic_rw;
         .err_sticky       (err_sticky),
         .err_timeout      (err_timeout),
         .err_count        (err_count),
+        .err_lamp         (err_lamp),
+        .err_rsp_count    (err_rsp_count),
         .cnt_req          (cnt_req),
         .cnt_rd_hit       (cnt_rd_hit),
         .cnt_wr_hit       (cnt_wr_hit),
@@ -257,8 +261,14 @@ module tb_basic_rw;
             end
         end
 
-        $display("SUMMARY req=%0d rd_hit=%0d wr_hit=%0d miss=%0d wb=%0d maint=%0d conflict=%0d errors=%0d",
-                 cnt_req, cnt_rd_hit, cnt_wr_hit, cnt_miss, cnt_wb, cnt_maint, cnt_way_conflict, errors);
+        // 双路命中样本全程无报错应答：灯常暗、报错应答计数为零，与守望页同口径
+        if (err_rsp_count != 16'd0 || err_lamp !== 1'b0) begin
+            $display("FAIL_LAMP_CLEAN cnt=%0d lamp=%0d", err_rsp_count, err_lamp);
+            errors = errors + 1;
+        end
+        $display("SUMMARY req=%0d rd_hit=%0d wr_hit=%0d miss=%0d wb=%0d maint=%0d conflict=%0d err_rsp_count=%0d err_lamp=%0d errors=%0d",
+                 cnt_req, cnt_rd_hit, cnt_wr_hit, cnt_miss, cnt_wb, cnt_maint, cnt_way_conflict,
+                 err_rsp_count, err_lamp, errors);
 
         if (errors == 0 && cnt_way_conflict == 0) begin
             $display("SIM_PASS basic_rw");

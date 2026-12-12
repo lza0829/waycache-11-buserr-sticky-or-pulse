@@ -35,4 +35,10 @@
 // 下级慢存握手超时默认拍数上限
 `define WC_WATCHDOG_LIMIT 16'd64
 
+// 慢存报错告警灯默认保持规则：0 = 粘住至清除，1 = 只闪当拍
+// 可在编译期用 -DWC_LAMP_PULSE_DEFAULT=1'b1 调换到对面规则做对照复验
+`ifndef WC_LAMP_PULSE_DEFAULT
+`define WC_LAMP_PULSE_DEFAULT 1'b0
+`endif
+
 `endif
